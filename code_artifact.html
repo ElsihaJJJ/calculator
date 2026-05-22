@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多功能智慧計算機</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f7ff',
+                            100: '#ebf0ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts 載入 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+        }
+        /* 隱藏滾動條但保持功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 text-slate-100 antialiased selection:bg-brand-500/30">
+
+    <!-- 主計算機容器 -->
+    <div class="relative w-full max-w-md bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl shadow-2xl overflow-hidden transition-all duration-300">
+        
+        <!-- 頂部頁籤/導覽 -->
+        <div class="flex justify-between items-center px-6 pt-6 pb-2 border-b border-slate-800/50">
+            <div class="flex space-x-1 bg-slate-950/60 p-1 rounded-xl">
+                <button onclick="switchTab('standard')" id="tab-standard" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 bg-brand-600 text-white shadow-sm">
+                    標準
+                </button>
+                <button onclick="switchTab('scientific')" id="tab-scientific" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200">
+                    工程
+                </button>
+                <button onclick="switchTab('converter')" id="tab-converter" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200">
+                    換算
+                </button>
+            </div>
+
+            <!-- 右側功能按鈕（歷史紀錄與聲音切換） -->
+            <div class="flex items-center space-x-3">
+                <!-- 聲音開關 -->
+                <button onclick="toggleSound()" id="sound-btn" class="p-2 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl transition-all duration-200 text-slate-300" title="切換按鍵音效">
+                    <!-- 預設靜音喇叭 SVG -->
+                    <svg id="sound-icon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                </button>
+                
+                <!-- 歷史紀錄按鈕 -->
+                <button onclick="toggleHistory()" class="p-2 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl transition-all duration-200 text-slate-300" title="歷史紀錄">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 訊息提示吐司 (Toast) -->
+        <div id="toast" class="absolute top-20 left-1/2 -translate-x-1/2 bg-red-500/90 text-white text-xs px-4 py-2 rounded-full shadow-lg border border-red-400 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300 z-50">
+            輸入格式錯誤
+        </div>
+
+        <!-- ==================== 計算顯示區 ==================== -->
+        <div id="calculator-display-area" class="px-6 py-8 flex flex-col justify-end items-end min-h-[160px] border-b border-slate-800/30 bg-gradient-to-b from-transparent to-slate-950/20">
+            <!-- 算式預覽列 -->
+            <div id="display-formula" class="text-slate-500 text-right text-sm md:text-base font-normal tracking-wide min-h-[1.5rem] break-all max-w-full overflow-x-auto no-scrollbar"></div>
+            <!-- 主輸入/輸出結果列 -->
+            <div id="display-main" class="text-right text-4xl md:text-5xl font-light tracking-tight text-white mt-2 break-all max-w-full overflow-x-auto no-scrollbar transition-all duration-150">0</div>
+        </div>
+
+        <!-- ==================== 單位換算面板 (預設隱藏) ==================== -->
+        <div id="converter-panel" class="hidden p-6 space-y-6">
+            <!-- 換算種類選單 -->
+            <div class="space-y-2">
+                <label class="text-xs text-slate-400 font-medium tracking-wider uppercase">換算類別</label>
+                <select id="conv-category" onchange="updateConverterUnits()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-200 focus:outline-none focus:border-brand-500 transition-all">
+                    <option value="length">長度 (Length)</option>
+                    <option value="weight">重量 (Weight)</option>
+                    <option value="temp">溫度 (Temperature)</option>
+                </select>
+            </div>
+
+            <!-- 輸入來源 -->
+            <div class="grid grid-cols-5 gap-3 items-end">
+                <div class="col-span-3 space-y-2">
+                    <label class="text-xs text-slate-400 font-medium">數值</label>
+                    <input type="number" id="conv-input" value="1" oninput="performConversion()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white text-lg font-medium focus:outline-none focus:border-brand-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                </div>
+                <div class="col-span-2 space-y-2">
+                    <label class="text-xs text-slate-400 font-medium">來源單位</label>
+                    <select id="conv-from-unit" onchange="performConversion()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-3 text-slate-300 focus:outline-none focus:border-brand-500 text-sm"></select>
+                </div>
+            </div>
+
+            <!-- 互換按鈕 -->
+            <div class="flex justify-center -my-2">
+                <button onclick="swapConverterUnits()" class="p-2.5 bg-slate-800 hover:bg-brand-600 rounded-full text-slate-300 hover:text-white transition-all transform hover:rotate-180 duration-300 active:scale-95 shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 輸出目標 -->
+            <div class="grid grid-cols-5 gap-3 items-end">
+                <div class="col-span-3 space-y-2">
+                    <label class="text-xs text-slate-400 font-medium">換算結果</label>
+                    <div id="conv-output" class="w-full bg-slate-950/50 border border-slate-800/50 rounded-xl px-4 py-3 text-brand-500 text-xl font-semibold overflow-x-auto no-scrollbar min-h-[52px] flex items-center">1</div>
+                </div>
+                <div class="col-span-2 space-y-2">
+                    <label class="text-xs text-slate-400 font-medium">目標單位</label>
+                    <select id="conv-to-unit" onchange="performConversion()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-3 text-slate-300 focus:outline-none focus:border-brand-500 text-sm"></select>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 計算機按鍵區 ==================== -->
+        <div id="keypad-panel" class="p-6">
+            <!-- 工程模式專屬按鍵群 (預設隱藏，切換至 scientific 時顯示) -->
+            <div id="scientific-keys" class="hidden grid-cols-5 gap-2.5 mb-2.5">
+                <button onclick="inputSci('sin')" class="btn-sci">sin</button>
+                <button onclick="inputSci('cos')" class="btn-sci">cos</button>
+                <button onclick="inputSci('tan')" class="btn-sci">tan</button>
+                <button onclick="inputNum('π')" class="btn-sci">π</button>
+                <button onclick="inputNum('e')" class="btn-sci">e</button>
+
+                <button onclick="inputSci('log')" class="btn-sci">log</button>
+                <button onclick="inputSci('ln')" class="btn-sci">ln</button>
+                <button onclick="inputSci('sqrt')" class="btn-sci">√</button>
+                <button onclick="inputOp('^')" class="btn-sci">x<sup>y</sup></button>
+                <button onclick="inputNum('!')" class="btn-sci">x!</button>
+
+                <button onclick="inputNum('(')" class="btn-sci">(</button>
+                <button onclick="inputNum(')')" class="btn-sci">)</button>
+                <button onclick="inputSci('exp')" class="btn-sci">Exp</button>
+                <button onclick="inputSci('abs')" class="btn-sci">abs</button>
+                <button onclick="inputSci('degToRad')" id="angle-mode-btn" class="btn-sci text-[10px] text-amber-500 font-bold">DEG</button>
+            </div>
+
+            <!-- 標準模式與基礎按鍵群 -->
+            <div class="grid grid-cols-4 gap-3">
+                <!-- 第一排 -->
+                <button onclick="clearAll()" class="btn-func text-red-400 hover:text-red-300">AC</button>
+                <button onclick="backspace()" class="btn-func text-slate-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414A2 2 0 0010.828 19h6.344a2 2 0 002-2V7a2 2 0 00-2-2h-6.344a2 2 0 00-1.414.586L3 12z" />
+                    </svg>
+                </button>
+                <button onclick="inputPercent()" class="btn-func text-slate-300">%</button>
+                <button onclick="inputOp('/')" class="btn-op">÷</button>
+
+                <!-- 第二排 -->
+                <button onclick="inputNum('7')" class="btn-num">7</button>
+                <button onclick="inputNum('8')" class="btn-num">8</button>
+                <button onclick="inputNum('9')" class="btn-num">9</button>
+                <button onclick="inputOp('*')" class="btn-op">×</button>
+
+                <!-- 第三排 -->
+                <button onclick="inputNum('4')" class="btn-num">4</button>
+                <button onclick="inputNum('5')" class="btn-num">5</button>
+                <button onclick="inputNum('6')" class="btn-num">6</button>
+                <button onclick="inputOp('-')" class="btn-op">−</button>
+
+                <!-- 第四排 -->
+                <button onclick="inputNum('1')" class="btn-num">1</button>
+                <button onclick="inputNum('2')" class="btn-num">2</button>
+                <button onclick="inputNum('3')" class="btn-num">3</button>
+                <button onclick="inputOp('+')" class="btn-op">+</button>
+
+                <!-- 第五排 -->
+                <button onclick="toggleSign()" class="btn-num">+/-</button>
+                <button onclick="inputNum('0')" class="btn-num">0</button>
+                <button onclick="inputNum('.')" class="btn-num">.</button>
+                <button onclick="calculate()" class="btn-equal bg-gradient-to-r from-brand-500 to-indigo-600 hover:from-brand-600 hover:to-indigo-700 shadow-lg shadow-brand-500/20 text-white">=</button>
+            </div>
+        </div>
+
+        <!-- ==================== 歷史紀錄側拉抽屜 ==================== -->
+        <div id="history-drawer" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md transform translate-x-full transition-transform duration-300 ease-in-out z-40 flex flex-col">
+            <!-- 抽屜標題 -->
+            <div class="flex justify-between items-center p-6 border-b border-slate-800">
+                <h3 class="text-lg font-semibold text-slate-200 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    計算紀錄
+                </h3>
+                <button onclick="toggleHistory()" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 歷史列表內容 -->
+            <div id="history-list" class="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar">
+                <!-- 動態注入 -->
+                <div class="text-center text-slate-500 py-12 text-sm">
+                    尚無計算紀錄
+                </div>
+            </div>
+
+            <!-- 清除按鈕 -->
+            <div class="p-6 border-t border-slate-800 flex space-x-3">
+                <button onclick="clearHistory()" class="flex-1 py-3 bg-slate-900 hover:bg-red-950/30 border border-slate-800 hover:border-red-900 text-slate-400 hover:text-red-400 rounded-xl text-sm font-medium transition-all active:scale-98">
+                    清除所有歷史
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 自訂 Tailwind Button 類別 (利用 JS 動態套用更好管理) -->
+    <script>
+        // 設定通用 CSS 按鍵樣式
+        document.querySelectorAll('.btn-num').forEach(btn => {
+            btn.className = "py-4 bg-slate-800/50 hover:bg-slate-700/60 active:scale-95 text-slate-200 text-xl font-medium rounded-2xl border border-slate-800/40 transition-all duration-150 shadow-sm";
+        });
+        document.querySelectorAll('.btn-func').forEach(btn => {
+            btn.className = "py-4 bg-slate-800/90 hover:bg-slate-700/90 active:scale-95 text-xl font-medium rounded-2xl border border-slate-700/30 transition-all duration-150 shadow-sm";
+        });
+        document.querySelectorAll('.btn-op').forEach(btn => {
+            btn.className = "py-4 bg-indigo-950/50 hover:bg-indigo-900/60 active:scale-95 text-indigo-400 text-2xl font-semibold rounded-2xl border border-indigo-900/30 transition-all duration-150 shadow-sm";
+        });
+        document.querySelectorAll('.btn-sci').forEach(btn => {
+            btn.className = "py-2.5 bg-slate-950/70 hover:bg-slate-900/80 active:scale-95 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl border border-slate-900/50 transition-all duration-150";
+        });
+        document.querySelectorAll('.btn-equal').forEach(btn => {
+            btn.className = "py-4 active:scale-95 text-2xl font-semibold rounded-2xl transition-all duration-150 shadow-sm";
+        });
+    </script>
+
+    <!-- 計算機核心邏輯 -->
+    <script>
+        // --- 狀態變數 ---
+        let currentTab = 'standard'; // standard | scientific | converter
+        let mainDisplayValue = '0';
+        let formulaDisplayValue = '';
+        let shouldResetDisplay = false; // 按下等號或計算後，再按數字是否重置
+        let isSoundEnabled = false; // 是否開啟按鍵音
+        let angleMode = 'DEG'; // DEG | RAD (工程模式角度)
+        let history = []; // 保存算式歷史 { formula, result }
+
+        // --- 音效模組 (Web Audio API) ---
+        let audioCtx = null;
+        function playClickSound() {
+            if (!isSoundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                // 產生清脆點擊聲 (快速的高頻正弦波)
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1000, audioCtx.currentTime); // 起始 1000Hz
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.05); // 快速下滑
+                
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {
+                console.log("Audio Error:", e);
+            }
+        }
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const soundBtn = document.getElementById('sound-btn');
+            const soundIcon = document.getElementById('sound-icon');
+            if (isSoundEnabled) {
+                soundBtn.classList.remove('bg-slate-800', 'text-slate-300');
+                soundBtn.classList.add('bg-brand-600', 'text-white');
+                // 喇叭開啟圖標
+                soundIcon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                `;
+                // 嘗試啟用/解鎖音訊內容
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            } else {
+                soundBtn.classList.remove('bg-brand-600', 'text-white');
+                soundBtn.classList.add('bg-slate-800', 'text-slate-300');
+                // 靜音圖標
+                soundIcon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                `;
+            }
+            playClickSound();
+        }
+
+        // --- 觸覺反饋 ---
+        function triggerVibration() {
+            if (navigator.vibrate) {
+                navigator.vibrate(12);
+            }
+        }
+
+        // 集中處理所有點擊的回饋
+        function handleBtnFeedback() {
+            playClickSound();
+            triggerVibration();
+        }
+
+        // --- 顯示控制 ---
+        function updateDisplay() {
+            const displayMain = document.getElementById('display-main');
+            const displayFormula = document.getElementById('display-formula');
+            
+            // 處理小數與長度字型調整
+            if (mainDisplayValue.length > 15) {
+                displayMain.className = "text-right text-2xl font-light tracking-tight text-white mt-2 break-all max-w-full overflow-x-auto no-scrollbar transition-all duration-150";
+            } else if (mainDisplayValue.length > 10) {
+                displayMain.className = "text-right text-3xl md:text-4xl font-light tracking-tight text-white mt-2 break-all max-w-full overflow-x-auto no-scrollbar transition-all duration-150";
+            } else {
+                displayMain.className = "text-right text-4xl md:text-5xl font-light tracking-tight text-white mt-2 break-all max-w-full overflow-x-auto no-scrollbar transition-all duration-150";
+            }
+
+            displayMain.textContent = mainDisplayValue;
+            displayFormula.textContent = formulaDisplayValue;
+            
+            // 自動滾動到最右側，便於閱讀最後輸入
+            displayMain.scrollLeft = displayMain.scrollWidth;
+            displayFormula.scrollLeft = displayFormula.scrollWidth;
+        }
+
+        // Toast 提示
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2000);
+        }
+
+        // --- 導覽切換 (頁籤) ---
+        function switchTab(tabId) {
+            handleBtnFeedback();
+            currentTab = tabId;
+            
+            // 更新按鈕外觀
+            const tabs = ['standard', 'scientific', 'converter'];
+            tabs.forEach(t => {
+                const tabBtn = document.getElementById(`tab-${t}`);
+                if (t === tabId) {
+                    tabBtn.className = "px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 bg-brand-600 text-white shadow-sm";
+                } else {
+                    tabBtn.className = "px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200";
+                }
+            });
+
+            // 控制面板顯示與隱藏
+            const displayArea = document.getElementById('calculator-display-area');
+            const keypadPanel = document.getElementById('keypad-panel');
+            const converterPanel = document.getElementById('converter-panel');
+            const scientificKeys = document.getElementById('scientific-keys');
+
+            if (tabId === 'converter') {
+                displayArea.classList.add('hidden');
+                keypadPanel.classList.add('hidden');
+                converterPanel.classList.remove('hidden');
+                updateConverterUnits();
+            } else {
+                displayArea.classList.remove('hidden');
+                keypadPanel.classList.remove('hidden');
+                converterPanel.classList.add('hidden');
+                
+                if (tabId === 'scientific') {
+                    scientificKeys.classList.remove('hidden');
+                    scientificKeys.classList.add('grid');
+                } else {
+                    scientificKeys.classList.add('hidden');
+                    scientificKeys.classList.remove('grid');
+                }
+            }
+        }
+
+        // --- 歷史紀錄抽屜控制 ---
+        function toggleHistory() {
+            handleBtnFeedback();
+            const drawer = document.getElementById('history-drawer');
+            drawer.classList.toggle('translate-x-full');
+            if (!drawer.classList.contains('translate-x-full')) {
+                renderHistory();
+            }
+        }
+
+        function saveToHistory(formula, result) {
+            history.unshift({ formula, result });
+            if (history.length > 20) history.pop(); // 上限 20 筆
+        }
+
+        function renderHistory() {
+            const listContainer = document.getElementById('history-list');
+            if (history.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center text-slate-500 py-12 text-sm">
+                        尚無計算紀錄
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = history.map((item, index) => `
+                <div onclick="selectHistoryItem(${index})" class="p-3 bg-slate-900 hover:bg-slate-800 border border-slate-800/80 rounded-xl cursor-pointer transition-all duration-150 active:scale-98">
+                    <div class="text-xs text-slate-500 text-right truncate break-all">${item.formula}</div>
+                    <div class="text-lg font-medium text-brand-400 text-right truncate mt-1">${item.result}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectHistoryItem(index) {
+            handleBtnFeedback();
+            const selected = history[index];
+            mainDisplayValue = selected.result;
+            formulaDisplayValue = selected.formula;
+            shouldResetDisplay = true;
+            updateDisplay();
+            toggleHistory(); // 關閉抽屜
+        }
+
+        function clearHistory() {
+            handleBtnFeedback();
+            history = [];
+            renderHistory();
+        }
+
+
+        // ==================== 計算機核心輸入邏輯 ====================
+
+        function clearAll() {
+            handleBtnFeedback();
+            mainDisplayValue = '0';
+            formulaDisplayValue = '';
+            shouldResetDisplay = false;
+            updateDisplay();
+        }
+
+        function backspace() {
+            handleBtnFeedback();
+            if (shouldResetDisplay) {
+                clearAll();
+                return;
+            }
+            if (mainDisplayValue.length > 1) {
+                // 如果是特殊科學符號的尾巴，一次退多格（如 "sin(" 等）
+                const match = mainDisplayValue.match(/(sin\(|cos\(|tan\(|log\(|ln\(|sqrt\(|abs\(|exp\()$/);
+                if (match) {
+                    mainDisplayValue = mainDisplayValue.substring(0, mainDisplayValue.length - match[0].length);
+                } else {
+                    mainDisplayValue = mainDisplayValue.slice(0, -1);
+                }
+                if (mainDisplayValue === '') mainDisplayValue = '0';
+            } else {
+                mainDisplayValue = '0';
+            }
+            updateDisplay();
+        }
+
+        function inputNum(num) {
+            handleBtnFeedback();
+            if (shouldResetDisplay) {
+                mainDisplayValue = '';
+                shouldResetDisplay = false;
+            }
+
+            if (mainDisplayValue === '0' && num !== '.') {
+                if (num === '(' || num === ')') {
+                    mainDisplayValue = num;
+                } else {
+                    mainDisplayValue = num;
+                }
+            } else {
+                // 防呆：重複點數點
+                if (num === '.' && mainDisplayValue.split(/[\+\-\*\/]/).pop().includes('.')) {
+                    return;
+                }
+                mainDisplayValue += num;
+            }
+            updateDisplay();
+        }
+
+        function inputOp(op) {
+            handleBtnFeedback();
+            shouldResetDisplay = false;
+            
+            const lastChar = mainDisplayValue.trim().slice(-1);
+            // 轉換顯示用的符號
+            let friendlyOp = op;
+            if (op === '*') friendlyOp = ' × ';
+            else if (op === '/') friendlyOp = ' ÷ ';
+            else friendlyOp = ` ${op} `;
+
+            if (mainDisplayValue === '0' && op === '-') {
+                mainDisplayValue = '-';
+                updateDisplay();
+                return;
+            }
+
+            if (['+', '-', '*', '/', '^'].includes(lastChar)) {
+                // 如果最後是運算子，直接替換
+                mainDisplayValue = mainDisplayValue.slice(0, -1) + op;
+            } else {
+                mainDisplayValue += friendlyOp;
+            }
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            handleBtnFeedback();
+            if (mainDisplayValue === '0') return;
+            
+            if (mainDisplayValue.startsWith('-')) {
+                mainDisplayValue = mainDisplayValue.substring(1);
+            } else {
+                mainDisplayValue = '-' + mainDisplayValue;
+            }
+            updateDisplay();
+        }
+
+        function inputPercent() {
+            handleBtnFeedback();
+            // 先嘗試將最後一組數值加上 % 百分比運算
+            mainDisplayValue += '%';
+            updateDisplay();
+        }
+
+        function inputSci(type) {
+            handleBtnFeedback();
+            if (type === 'degToRad') {
+                angleMode = angleMode === 'DEG' ? 'RAD' : 'DEG';
+                document.getElementById('angle-mode-btn').textContent = angleMode;
+                return;
+            }
+
+            if (mainDisplayValue === '0' || shouldResetDisplay) {
+                mainDisplayValue = type + '(';
+                shouldResetDisplay = false;
+            } else {
+                mainDisplayValue += type + '(';
+            }
+            updateDisplay();
+        }
+
+        // 階乘運算 (n!)
+        function factorial(n) {
+            if (n < 0) return NaN;
+            if (n === 0 || n === 1) return 1;
+            let result = 1;
+            for (let i = 2; i <= n; i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+        // ==================== 智能解析與計算 ====================
+        function calculate() {
+            handleBtnFeedback();
+            let rawExpression = mainDisplayValue;
+            formulaDisplayValue = mainDisplayValue + ' =';
+
+            try {
+                // 1. 先處理特殊格式與字符替換
+                let parsedExpr = rawExpression
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/π/g, 'Math.PI')
+                    .replace(/e/g, 'Math.E');
+
+                // 2. 處理百分比 (將 "數字%" 換成 "*0.01")
+                parsedExpr = parsedExpr.replace(/(\d+(\.\d+)?)%/g, '($1*0.01)');
+
+                // 3. 處理階乘 (將 "數字!" 換成對應結果)
+                parsedExpr = parsedExpr.replace(/(\d+)!/g, (match, p1) => {
+                    return factorial(parseInt(p1));
+                });
+
+                // 4. 處理工程科學公式
+                // 圓度與弧度轉換係數
+                const angleFactor = angleMode === 'DEG' ? '(Math.PI/180)*' : '';
+
+                parsedExpr = parsedExpr.replace(/sin\(([^)]+)\)/g, `Math.sin(${angleFactor}$1)`);
+                parsedExpr = parsedExpr.replace(/cos\(([^)]+)\)/g, `Math.cos(${angleFactor}$1)`);
+                parsedExpr = parsedExpr.replace(/tan\(([^)]+)\)/g, `Math.tan(${angleFactor}$1)`);
+                parsedExpr = parsedExpr.replace(/log\(([^)]+)\)/g, `Math.log10($1)`);
+                parsedExpr = parsedExpr.replace(/ln\(([^)]+)\)/g, `Math.log($1)`);
+                parsedExpr = parsedExpr.replace(/sqrt\(([^)]+)\)/g, `Math.sqrt($1)`);
+                parsedExpr = parsedExpr.replace(/abs\(([^)]+)\)/g, `Math.abs($1)`);
+                parsedExpr = parsedExpr.replace(/exp\(([^)]+)\)/g, `Math.exp($1)`);
+
+                // 處理乘方符號 ^
+                if (parsedExpr.includes('^')) {
+                    // 使用簡單遞迴或正則拆解 A^B 為 Math.pow(A,B)
+                    // 這裡採用防呆安全評估
+                    let parts = parsedExpr.split('^');
+                    if (parts.length === 2) {
+                        parsedExpr = `Math.pow(${parts[0]}, ${parts[1]})`;
+                    } else {
+                        // 多重乘方
+                        throw new Error("Complex power unsupported");
+                    }
+                }
+
+                // 5. 執行安全評估
+                // 使用 Function 而非直接 eval，安全隔離
+                const calcResult = new Function(`return (${parsedExpr})`)();
+
+                if (calcResult === undefined || isNaN(calcResult)) {
+                    throw new Error("Invalid Output");
+                }
+
+                // 6. 優雅格式化極長小數，防止溢出
+                let formattedResult;
+                if (Number.isInteger(calcResult)) {
+                    formattedResult = calcResult.toString();
+                } else {
+                    // 浮點數精度修復 (如 0.1 + 0.2) 并限制小數點位數
+                    formattedResult = parseFloat(calcResult.toFixed(10)).toString();
+                }
+
+                saveToHistory(formulaDisplayValue, formattedResult);
+                mainDisplayValue = formattedResult;
+                shouldResetDisplay = true;
+
+            } catch (error) {
+                console.error("Calculation Error:", error);
+                showToast("輸入格式錯誤，請檢查算式");
+                formulaDisplayValue = mainDisplayValue;
+                // 不清除當前輸入，方便使用者修改
+            }
+
+            updateDisplay();
+        }
+
+
+        // ==================== 單位換算邏輯 ====================
+
+        const unitData = {
+            length: {
+                units: {
+                    m: { name: '公尺 (m)', rate: 1 },
+                    cm: { name: '公分 (cm)', rate: 0.01 },
+                    km: { name: '公里 (km)', rate: 1000 },
+                    inch: { name: '英吋 (in)', rate: 0.0254 },
+                    ft: { name: '英呎 (ft)', rate: 0.3048 }
+                },
+                defaultFrom: 'm',
+                defaultTo: 'cm'
+            },
+            weight: {
+                units: {
+                    kg: { name: '公斤 (kg)', rate: 1 },
+                    g: { name: '公克 (g)', rate: 0.001 },
+                    lb: { name: '磅 (lb)', rate: 0.45359237 },
+                    oz: { name: '盎司 (oz)', rate: 0.028349523 }
+                },
+                defaultFrom: 'kg',
+                defaultTo: 'g'
+            },
+            temp: {
+                units: {
+                    C: { name: '攝氏 (°C)' },
+                    F: { name: '華氏 (°F)' },
+                    K: { name: '絕對溫度 (K)' }
+                },
+                defaultFrom: 'C',
+                defaultTo: 'F'
+            }
+        };
+
+        function updateConverterUnits() {
+            const category = document.getElementById('conv-category').value;
+            const fromSelect = document.getElementById('conv-from-unit');
+            const toSelect = document.getElementById('conv-to-unit');
+            
+            const currentCategory = unitData[category];
+            
+            // 清空舊選項
+            fromSelect.innerHTML = '';
+            toSelect.innerHTML = '';
+
+            // 注入新選項
+            Object.keys(currentCategory.units).forEach(key => {
+                const optName = currentCategory.units[key].name;
+                fromSelect.options.add(new Option(optName, key));
+                toSelect.options.add(new Option(optName, key));
+            });
+
+            // 設定預設
+            fromSelect.value = currentCategory.defaultFrom;
+            toSelect.value = currentCategory.defaultTo;
+
+            performConversion();
+        }
+
+        function swapConverterUnits() {
+            handleBtnFeedback();
+            const fromSelect = document.getElementById('conv-from-unit');
+            const toSelect = document.getElementById('conv-to-unit');
+            
+            const temp = fromSelect.value;
+            fromSelect.value = toSelect.value;
+            toSelect.value = temp;
+
+            performConversion();
+        }
+
+        function performConversion() {
+            const category = document.getElementById('conv-category').value;
+            const inputVal = parseFloat(document.getElementById('conv-input').value);
+            const fromUnit = document.getElementById('conv-from-unit').value;
+            const toUnit = document.getElementById('conv-to-unit').value;
+            const outputDiv = document.getElementById('conv-output');
+
+            if (isNaN(inputVal)) {
+                outputDiv.textContent = '0';
+                return;
+            }
+
+            if (category === 'temp') {
+                // 溫度需要特殊公式轉換
+                let tempInC = 0;
+                // 先轉為基準單位 攝氏 C
+                if (fromUnit === 'C') tempInC = inputVal;
+                else if (fromUnit === 'F') tempInC = (inputVal - 32) * 5/9;
+                else if (fromUnit === 'K') tempInC = inputVal - 273.15;
+
+                // 再從 攝氏 C 轉為目標溫度
+                let finalTemp = 0;
+                if (toUnit === 'C') finalTemp = tempInC;
+                else if (toUnit === 'F') finalTemp = (tempInC * 9/5) + 32;
+                else if (toUnit === 'K') finalTemp = tempInC + 273.15;
+
+                outputDiv.textContent = parseFloat(finalTemp.toFixed(5)).toString();
+            } else {
+                // 長度與重量使用比例換算
+                const fromRate = unitData[category].units[fromUnit].rate;
+                const toRate = unitData[category].units[toUnit].rate;
+                
+                // 轉為基準單位再轉為目標單位
+                const baseValue = inputVal * fromRate;
+                const finalValue = baseValue / toRate;
+
+                outputDiv.textContent = parseFloat(finalValue.toFixed(8)).toString();
+            }
+        }
+
+
+        // ==================== 實體鍵盤監聽 ====================
+        document.addEventListener('keydown', (event) => {
+            if (currentTab === 'converter') return; // 如果是換算介面，交由 input 預設處理
+            
+            const key = event.key;
+
+            if (/[0-9]/.test(key)) {
+                inputNum(key);
+            } else if (key === '.') {
+                inputNum('.');
+            } else if (key === '+') {
+                inputOp('+');
+            } else if (key === '-') {
+                inputOp('-');
+            } else if (key === '*') {
+                inputOp('*');
+            } else if (key === '/') {
+                event.preventDefault(); // 防止網頁搜尋快捷
+                inputOp('/');
+            } else if (key === '%' || key === '％') {
+                inputPercent();
+            } else if (key === 'Enter' || key === '=') {
+                event.preventDefault();
+                calculate();
+            } else if (key === 'Backspace') {
+                backspace();
+            } else if (key === 'Escape') {
+                clearAll();
+            } else if (key === '(' || key === ')') {
+                inputNum(key);
+            }
+        });
+
+        // 頁面加載初始化
+        window.onload = function() {
+            updateDisplay();
+        };
+    </script>
+</body>
+</html>
